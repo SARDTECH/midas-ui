@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Midas — AutoAgent FLEX</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold:    #C8922A;
+    --gold2:   #e8b84b;
+    --dark:    #0d0d0d;
+    --dark2:   #141414;
+    --dark3:   #1e1e1e;
+    --dark4:   #2a2a2a;
+    --text:    #f0ece4;
+    --muted:   #888;
+    --border:  rgba(200,146,42,0.2);
+    --radius:  12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--dark2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(200,146,42,0.1);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: #4ade80;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--dark2);
+    padding: 0 32px;
+  }
+
+  .tab {
+    padding: 14px 24px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  .tab:hover:not(.active) {
+    color: var(--text);
+  }
+
+  /* ── MAIN ── */
+  main {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  .panel {
+    display: none;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .panel.active {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── CHAT ── */
+  .chat-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 760px;
+    margin: 0 auto;
+    width: 100%;
+    padding: 24px 24px 0;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-bottom: 24px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--dark4) transparent;
+  }
+
+  .messages::-webkit-scrollbar { width: 4px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--dark4); border-radius: 2px; }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 80%;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { align-self: flex-end; align-items: flex-end; }
+  .msg.bot  { align-self: flex-start; align-items: flex-start; }
+
+  .msg-bubble {
+    padding: 12px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .msg.user .msg-bubble {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #0d0d0d;
+    border-bottom-right-radius: 4px;
+    font-weight: 500;
+  }
+
+  .msg.bot .msg-bubble {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+
+  .msg-time {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .bot-name {
+    font-size: 11px;
+    color: var(--gold);
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* typing indicator */
+  .typing {
+    display: none;
+    align-self: flex-start;
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    border-bottom-left-radius: 4px;
+    padding: 14px 18px;
+  }
+
+  .typing.show { display: flex; gap: 5px; align-items: center; }
+
+  .typing span {
+    width: 7px;
+    height: 7px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* input */
+  .chat-input-area {
+    padding: 16px 0 24px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+  }
+
+  .chat-input {
+    flex: 1;
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    resize: none;
+    min-height: 52px;
+    max-height: 120px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .chat-input:focus { border-color: var(--gold); }
+  .chat-input::placeholder { color: var(--muted); }
+
+  .send-btn {
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover { opacity: 0.9; transform: scale(1.03); }
+  .send-btn:active { transform: scale(0.97); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .send-btn svg { width: 20px; height: 20px; fill: #0d0d0d; }
+
+  /* welcome */
+  .welcome {
+    text-align: center;
+    padding: 48px 24px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .welcome-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .welcome h2 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+
+  .welcome p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 380px;
+    margin: 0 auto 24px;
+    line-height: 1.7;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .chip {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 8px 16px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+
+  .chip:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(200,146,42,0.08);
+  }
+
+  /* ── DASHBOARD ── */
+  .dashboard {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px;
+  }
+
+  .dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .dash-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--gold);
+  }
+
+  .refresh-btn {
+    background: var(--dark3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 16px;
+    color: var(--gold);
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .refresh-btn:hover {
+    background: rgba(200,146,42,0.1);
+    border-color: var(--gold);
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  .conv-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .conv-card {
+    background: var(--dark2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .conv-card:hover { border-color: rgba(200,146,42,0.5); }
+
+  .conv-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .conv-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .conv-avatar {
+    width: 38px;
+    height: 38px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #0d0d0d;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .conv-phone {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  .conv-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .conv-badge {
+    background: rgba(200,146,42,0.15);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px 10px;
+    font-size: 11px;
+    color: var(--gold);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .conv-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 16px 20px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+
+  .conv-body.open { display: block; }
+
+  .conv-msg {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+
+  .conv-msg-role {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    min-width: 52px;
+    padding-top: 2px;
+  }
+
+  .conv-msg-role.user  { color: var(--gold); }
+  .conv-msg-role.bot   { color: #60a5fa; }
+
+  .conv-msg-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+    flex: 1;
+  }
+
+  /* empty state */
+  .empty {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.5; }
+
+  /* loading */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* scrollbar dashboard */
+  .dashboard::-webkit-scrollbar { width: 4px; }
+  .dashboard::-webkit-scrollbar-thumb { background: var(--dark4); border-radius: 2px; }
+
+  @media (max-width: 600px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .dashboard { padding: 16px; }
+    header { padding: 0 16px; }
+    .tabs { padding: 0 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <div>
+      <div class="logo-text">MIDAS</div>
+      <div class="logo-sub">AutoAgent FLEX · Layer7</div>
+    </div>
+  </div>
+  <div class="status-pill">
+    <div class="status-dot"></div>
+    EN VIVO
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('chat')">💬 Chat Demo</div>
+  <div class="tab" onclick="switchTab('dashboard')">📊 Dashboard</div>
+</div>
+
+<main>
+
+  <!-- ── CHAT ── -->
+  <div class="panel active" id="panel-chat">
+    <div class="chat-container">
+      <div class="messages" id="messages">
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">🤖</div>
+          <h2>Hola, soy Midas</h2>
+          <p>Agente comercial de AutoAgent FLEX. Pregúntame sobre precios, integraciones o casos de uso para SOFOMs y contact centers.</p>
+          <div class="chips">
+            <div class="chip" onclick="sendChip(this)">¿Cuánto cuesta AutoAgent?</div>
+            <div class="chip" onclick="sendChip(this)">¿Cumple con CONDUSEF?</div>
+            <div class="chip" onclick="sendChip(this)">¿Cuántas llamadas simultáneas?</div>
+            <div class="chip" onclick="sendChip(this)">Tengo 80 agentes en cobranza</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="typing" id="typing">
+        <span></span><span></span><span></span>
+      </div>
+
+      <div class="chat-input-area">
+        <textarea
+          class="chat-input"
+          id="chatInput"
+          placeholder="Escribe tu pregunta..."
+          rows="1"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div class="panel" id="panel-dashboard">
+    <div class="dashboard">
+      <div class="dash-header">
+        <div class="dash-title">Conversaciones WhatsApp</div>
+        <button class="refresh-btn" onclick="loadDashboard()">↺ Actualizar</button>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Conversaciones</div>
+          <div class="stat-value" id="stat-convs">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Mensajes totales</div>
+          <div class="stat-value" id="stat-msgs">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Prospectos activos</div>
+          <div class="stat-value" id="stat-active">—</div>
+        </div>
+      </div>
+
+      <div class="conv-list" id="conv-list">
+        <div class="loading"><div class="spinner"></div> Cargando conversaciones...</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API = 'https://cerebro-sardtech.onrender.com';
+let historial = [];
+let sending   = false;
+
+// ── TABS ──────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', (tab === 'chat' && i === 0) || (tab === 'dashboard' && i === 1));
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (tab === 'dashboard') loadDashboard();
+}
+
+// ── CHAT ──────────────────────────────────────────────
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function sendChip(el) {
+  document.getElementById('chatInput').value = el.textContent;
+  sendMessage();
+}
+
+function now() {
+  return new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+}
+
+function addMsg(role, text) {
+  const welcome = document.getElementById('welcome');
+  if (welcome) welcome.remove();
+
+  const msgs = document.getElementById('messages');
+  const div  = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  if (role === 'bot') {
+    div.innerHTML = `
+      <div class="bot-name">Midas</div>
+      <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>
+      <div class="msg-time">${now()}</div>`;
+  } else {
+    div.innerHTML = `
+      <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>
+      <div class="msg-time">${now()}</div>`;
+  }
+
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function sendMessage() {
+  if (sending) return;
+  const input = document.getElementById('chatInput');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  sending = true;
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('sendBtn').disabled = true;
+
+  addMsg('user', text);
+  historial.push({ role: 'user', content: text });
+
+  const typing = document.getElementById('typing');
+  typing.classList.add('show');
+  document.getElementById('messages').scrollTop = 99999;
+
+  try {
+    const res  = await fetch(`${API}/chat`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ mensaje: text, historial: historial.slice(0,-1) })
+    });
+    const data = await res.json();
+    const resp = data.respuesta || data.error || 'Sin respuesta';
+
+    typing.classList.remove('show');
+    addMsg('bot', resp);
+    historial.push({ role: 'assistant', content: resp });
+
+    // Keep last 20 messages
+    if (historial.length > 20) historial = historial.slice(-20);
+
+  } catch(e) {
+    typing.classList.remove('show');
+    addMsg('bot', 'Error de conexión. Verifica que el backend esté activo.');
+  }
+
+  sending = false;
+  document.getElementById('sendBtn').disabled = false;
+  input.focus();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────
+async function loadDashboard() {
+  const list = document.getElementById('conv-list');
+  list.innerHTML = '<div class="loading"><div class="spinner"></div> Cargando...</div>';
+
+  try {
+    const res  = await fetch(`${API}/sesiones`);
+    const data = await res.json();
+    const convs = data.sesiones || [];
+
+    document.getElementById('stat-convs').textContent  = convs.length;
+    document.getElementById('stat-msgs').textContent   = convs.reduce((s,c) => s + (c.historial?.length || 0), 0);
+    document.getElementById('stat-active').textContent = convs.filter(c => {
+      const u = new Date(c.updated_at);
+      return (Date.now() - u) < 24 * 60 * 60 * 1000;
+    }).length;
+
+    if (!convs.length) {
+      list.innerHTML = `<div class="empty"><div class="empty-icon">💬</div>Sin conversaciones todavía.<br>Manda un WhatsApp al bot para empezar.</div>`;
+      return;
+    }
+
+    list.innerHTML = '';
+    convs.sort((a,b) => new Date(b.updated_at) - new Date(a.updated_at));
+
+    convs.forEach((c, i) => {
+      const msgs    = c.historial || [];
+      const phone   = c.telefono;
+      const initial = phone.slice(-2);
+      const lastMsg = msgs.length ? msgs[msgs.length-1].content.slice(0,60) + '…' : 'Sin mensajes';
+      const time    = c.updated_at ? new Date(c.updated_at).toLocaleString('es-MX', {
+        day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'
+      }) : '';
+
+      const card = document.createElement('div');
+      card.className = 'conv-card';
+      card.innerHTML = `
+        <div class="conv-header" onclick="toggleConv(${i})">
+          <div class="conv-info">
+            <div class="conv-avatar">${initial}</div>
+            <div>
+              <div class="conv-phone">+${phone}</div>
+              <div class="conv-meta">${time} · ${lastMsg}</div>
+            </div>
+          </div>
+          <div class="conv-badge">${msgs.length} msgs</div>
+        </div>
+        <div class="conv-body" id="conv-${i}">
+          ${msgs.map(m => `
+            <div class="conv-msg">
+              <div class="conv-msg-role ${m.role === 'user' ? 'user' : 'bot'}">${m.role === 'user' ? 'Lead' : 'Midas'}</div>
+              <div class="conv-msg-text">${m.content.replace(/</g,'&lt;')}</div>
+            </div>
+          `).join('')}
+        </div>`;
+      list.appendChild(card);
+    });
+
+  } catch(e) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">⚠️</div>Error cargando conversaciones.<br>Verifica que el backend tenga el endpoint /sesiones.</div>`;
+  }
+}
+
+function toggleConv(i) {
+  const body = document.getElementById(`conv-${i}`);
+  body.classList.toggle('open');
+}
+</script>
+</body>
+</html>
